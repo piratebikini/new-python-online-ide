@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+  <title>Online Python – IDE, Editor, Compiler, Interpreter</title>
+  <meta name="description" content="Build and Run your Python code instantly. Free online Python IDE powered by Python 3."/>
+  <meta name="keywords" content="online python, python ide, python compiler, python interpreter, python editor, run python online"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --hdr:#1a237e;
+      --tb:#1565c0;
+      --tab-bg:#0d47a1;
+      --tab-active-bg:#1e1e1e;
+      --tab-txt:#90caf9;
+      --ed:#1e1e1e;
+      --panel:#252526;
+      --panel-hdr:#2d2d2d;
+      --border:#3c3c3c;
+      --txt:#e8e8e8;
+      --dim:#888;
+      --blue:#2979ff;
+      --green:#4caf50;
+      --amber:#ffa726;
+      --red:#ef5350;
+      --status:#1565c0;
+    }
+    html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var(--ed);color:var(--txt);overflow:hidden}
+
+    /* ── HEADER ── */
+    #hdr{
+      background:var(--hdr);height:46px;
+      display:flex;align-items:center;padding:0 12px;gap:10px;
+      border-bottom:1px solid #0d1a6e;flex-shrink:0;z-index:10;
+    }
+    .logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
+    .logo-icon{width:28px;height:28px;flex-shrink:0}
+    .ide-badge{background:rgba(255,255,255,.15);border-radius:4px;font-size:10px;font-weight:700;padding:2px 6px;color:#90caf9;letter-spacing:.5px}
+    .spacer{flex:1}
+    .nav-btn{
+      color:#90caf9;font-size:12.5px;font-weight:500;text-decoration:none;
+      padding:5px 10px;border-radius:4px;cursor:pointer;border:none;background:transparent;
+      transition:background .15s,color .15s;white-space:nowrap;
+    }
+    .nav-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+
+    /* ── TOOLBAR ── */
+    #toolbar{
+      background:var(--tb);height:40px;
+      display:flex;align-items:stretch;
+      border-bottom:1px solid #0a3880;flex-shrink:0;overflow-x:auto;
+    }
+    #toolbar::-webkit-scrollbar{height:3px}
+    #toolbar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}
+
+    #file-tabs{display:flex;align-items:stretch;flex:1;overflow-x:auto;min-width:0}
+    #file-tabs::-webkit-scrollbar{height:0}
+    .ftab{
+      display:flex;align-items:center;gap:5px;padding:0 14px;
+      font-size:12.5px;color:var(--tab-txt);cursor:pointer;
+      border-right:1px solid rgba(255,255,255,.07);background:var(--tab-bg);
+      white-space:nowrap;user-select:none;position:relative;transition:background .12s,color .12s;
+      font-family:'Consolas','JetBrains Mono',monospace;
+    }
+    .ftab.active{background:var(--tab-active-bg);color:#fff}
+    .ftab.active::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--blue)}
+    .ftab:hover:not(.active){background:rgba(255,255,255,.08);color:#fff}
+    .ftab-x{opacity:0;font-size:13px;width:16px;height:16px;display:flex;align-items:center;justify-content:center;border-radius:3px;transition:opacity .1s}
+    .ftab:hover .ftab-x{opacity:.7}
+    .ftab-x:hover{opacity:1!important;background:rgba(255,255,255,.18)}
+    .add-tab{padding:0 11px;color:var(--tab-txt);font-size:20px;cursor:pointer;display:flex;align-items:center;transition:color .15s}
+    .add-tab:hover{color:#fff}
+
+    .tbar-acts{display:flex;align-items:center;gap:6px;padding:0 10px;border-left:1px solid rgba(255,255,255,.1);flex-shrink:0}
+    .btn{
+      display:inline-flex;align-items:center;gap:5px;
+      padding:5px 13px;border:none;border-radius:4px;
+      font-size:12.5px;font-weight:600;cursor:pointer;
+      font-family:inherit;transition:filter .12s,transform .1s;white-space:nowrap;
+    }
+    .btn:active{transform:scale(.97)}
+    .btn:hover{filter:brightness(1.1)}
+    .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+    .btn-run  {background:var(--green);color:#fff}
+    .btn-share{background:var(--blue);color:#fff}
+    .btn-debug{background:var(--amber);color:#fff}
+    .btn-stop {background:var(--red);color:#fff}
+
+    /* ── APP LAYOUT ── */
+    #app{display:flex;flex-direction:column;height:100vh}
+    #workspace{display:flex;flex-direction:column;flex:1;overflow:hidden}
+    #split{display:flex;flex-direction:column;flex:1;overflow:hidden}
+
+    #editor-pane{flex:1;overflow:hidden;position:relative;min-height:100px}
+    #monaco-wrap{width:100%;height:100%}
+    #editor-loader{
+      position:absolute;inset:0;background:var(--ed);
+      display:flex;align-items:center;justify-content:center;z-index:5;
+    }
+    .spin{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── RESIZE BAR ── */
+    #resizer{
+      height:5px;background:var(--border);cursor:ns-resize;flex-shrink:0;
+      position:relative;transition:background .15s;
+    }
+    #resizer:hover{background:var(--blue)}
+    #resizer::after{content:'···';position:absolute;left:50%;transform:translateX(-50%);top:-1px;color:var(--dim);font-size:11px;letter-spacing:3px}
+
+    /* ── TERMINAL PANE ── */
+    #term-pane{
+      display:flex;flex-direction:column;background:var(--panel);
+      flex-shrink:0;height:220px;min-height:80px;max-height:60vh;
+      border-top:1px solid var(--border);
+    }
+    .ptabs{display:flex;background:var(--panel-hdr);border-bottom:1px solid var(--border);flex-shrink:0}
+    .ptab{
+      padding:7px 16px;font-size:11px;font-weight:700;letter-spacing:.6px;
+      color:var(--dim);cursor:pointer;text-transform:uppercase;
+      border-right:1px solid var(--border);user-select:none;transition:color .12s;
+    }
+    .ptab.active{color:var(--txt);border-bottom:2px solid var(--blue)}
+    .ptab:hover:not(.active){color:var(--txt)}
+    .pbadge{
+      display:inline-flex;align-items:center;justify-content:center;
+      background:var(--dim);color:var(--panel);font-size:9px;font-weight:700;
+      border-radius:8px;min-width:15px;height:15px;padding:0 3px;margin-left:4px;
+    }
+    .panel-body{flex:1;overflow:auto;padding:10px 14px;font-family:'Consolas','JetBrains Mono',monospace;font-size:12.5px;line-height:1.65}
+    .panel-body::-webkit-scrollbar{width:6px}
+    .panel-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+    /* output classes */
+    .o-line {color:var(--txt)}
+    .o-err  {color:var(--red)}
+    .o-info {color:var(--dim);font-style:italic}
+    .o-ok   {color:var(--green)}
+    .o-warn {color:var(--amber)}
+
+    /* stdin bar */
+    #stdin-bar{
+      display:flex;align-items:center;gap:8px;
+      padding:5px 14px;border-top:1px solid var(--border);background:var(--panel-hdr);flex-shrink:0;
+    }
+    #stdin-bar label{font-size:11px;color:var(--dim);white-space:nowrap;font-weight:600}
+    #stdin-inp{
+      flex:1;background:#1a1a1a;border:1px solid var(--border);border-radius:4px;
+      color:var(--txt);font-family:'Consolas',monospace;font-size:12.5px;
+      padding:4px 8px;outline:none;
+    }
+    #stdin-inp:focus{border-color:var(--blue)}
+    #stdin-inp::placeholder{color:var(--dim);font-style:italic}
+
+    /* ── STATUS BAR ── */
+    #statusbar{
+      background:var(--status);height:22px;
+      display:flex;align-items:center;gap:14px;padding:0 12px;
+      font-size:11px;color:rgba(255,255,255,.75);flex-shrink:0;
+    }
+    .s-dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+    .s-dot.running{background:var(--amber);animation:pulse .8s ease-in-out infinite}
+    .s-dot.err{background:var(--red)}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+    /* ── MODALS ── */
+    .overlay{
+      position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;
+      display:none;align-items:center;justify-content:center;
+    }
+    .overlay.open{display:flex}
+    .modal{
+      background:#252526;border:1px solid var(--border);border-radius:8px;
+      padding:22px 24px;width:min(480px,94vw);
+      box-shadow:0 20px 60px rgba(0,0,0,.55);
+    }
+    .modal h3{font-size:15px;margin-bottom:14px;color:#fff}
+    .modal label{font-size:11px;color:var(--dim);margin-bottom:4px;display:block;font-weight:600}
+    .modal input,.modal select,.modal textarea{
+      width:100%;background:#1a1a1a;border:1px solid var(--border);border-radius:4px;
+      color:var(--txt);font-size:13px;padding:8px 10px;outline:none;margin-bottom:12px;
+      font-family:inherit;
+    }
+    .modal input:focus,.modal select:focus,.modal textarea:focus{border-color:var(--blue)}
+    .modal-row{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+    .btn-sec{
+      background:transparent;border:1px solid var(--border);color:var(--txt);
+      padding:6px 14px;border-radius:4px;cursor:pointer;font-size:13px;
+      font-family:inherit;transition:border-color .15s;
+    }
+    .btn-sec:hover{border-color:#aaa}
+    .url-row{display:flex;gap:6px}
+    .url-row input{flex:1;margin-bottom:0}
+    .url-row button{
+      background:var(--blue);border:none;color:#fff;border-radius:4px;
+      padding:0 14px;cursor:pointer;font-size:13px;font-family:inherit;white-space:nowrap;
+    }
+    .copy-hint{color:var(--green);font-size:11px;margin-top:6px;height:16px}
+
+    kbd{background:#333;padding:1px 5px;border-radius:3px;font-size:12px;font-family:monospace}
+
+    /* ── MOBILE ── */
+    @media(max-width:600px){
+      .nav-btn{display:none}
+      .btn span{display:none}
+      .btn{padding:5px 9px;min-width:32px;justify-content:center}
+      #term-pane{height:170px}
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ════ HEADER ════ -->
+  <header id="hdr">
+    <a href="/" class="logo">
+      <svg class="logo-icon" viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24.5 5C15 5 16 9 16 9v4h9v1.5H13S7 13.7 7 23.5 12.3 33 12.3 33H16v-4.3s-.2-5.3 5.3-5.3h9.1s5-.1 5-4.9V10c0 0 .8-5-10.9-5zm-5 3c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2z" fill="#4B8BBE"/>
+        <path d="M25.5 45C35 45 34 41 34 41v-4h-9v-1.5h12S43 36.3 43 26.5 37.7 17 37.7 17H34v4.3s.2 5.3-5.3 5.3h-9.1s-5 .1-5 4.9V40c0 0-.8 5 10.9 5zm5-3c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" fill="#FFD43B"/>
+      </svg>
+      Online Python
+      <span class="ide-badge">IDE</span>
+    </a>
+    <div class="spacer"></div>
+    <button class="nav-btn" onclick="openSettings()">⚙ Settings</button>
+    <a class="nav-btn" href="https://docs.python.org/3/" target="_blank" rel="noopener">📚 Docs</a>
+    <button class="nav-btn" onclick="showAbout()">ℹ About</button>
+  </header>
+
+  <!-- ════ TOOLBAR ════ -->
+  <div id="toolbar">
+    <div id="file-tabs"></div>
+    <span class="add-tab" title="New file (Ctrl+N)" onclick="addTab()">＋</span>
+    <div class="tbar-acts">
+      <button class="btn btn-run"   id="run-btn"   onclick="runCode()" title="Run (F8 / Ctrl+Enter)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <span>Run</span>
+      </button>
+      <button class="btn btn-share" id="share-btn" onclick="openShare()" title="Share (Ctrl+H)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+        <span>Share</span>
+      </button>
+      <button class="btn btn-debug" id="debug-btn" onclick="debugRun()" title="Debug">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20 8h-2.81c-.45-.78-1.07-1.45-1.82-1.96l1.41-1.41-1.41-1.41-1.74 1.74c-.47-.14-.96-.21-1.63-.21s-1.16.07-1.63.21L8.63 3.22 7.22 4.63 8.63 6.04C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20V8zm-6 8h-4v-2h4v2zm0-4h-4v-2h4v2z"/></svg>
+        <span>Debug</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ════ WORKSPACE ════ -->
+  <div id="workspace">
+    <div id="split">
+
+      <!-- Editor -->
+      <div id="editor-pane">
+        <div id="editor-loader"><div class="spin"></div></div>
+        <div id="monaco-wrap"></div>
+      </div>
+
+      <!-- Resize handle -->
+      <div id="resizer"></div>
+
+      <!-- Terminal -->
+      <div id="term-pane">
+        <div class="ptabs">
+          <div class="ptab active" id="ptab-term"  onclick="switchPanel('term')">TERMINAL</div>
+          <div class="ptab"        id="ptab-prob"  onclick="switchPanel('prob')">PROBLEMS <span class="pbadge" id="prob-badge">0</span></div>
+        </div>
+        <div class="panel-body" id="panel-term"><div id="term-out"><span class="o-info">Ready. Press ▶ Run to execute your code.</span>
+</div></div>
+        <div class="panel-body" id="panel-prob" style="display:none"><div id="prob-out"><span class="o-info">No problems detected.</span></div></div>
+        <div id="stdin-bar">
+          <label for="stdin-inp">stdin:</label>
+          <input id="stdin-inp" type="text" placeholder="Provide input for input() calls — press Enter to add a line"/>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════ STATUS BAR ════ -->
+  <div id="statusbar">
+    <div style="display:flex;align-items:center;gap:6px">
+      <div class="s-dot" id="s-dot"></div>
+      <span id="s-txt">Python 3 · Ready</span>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:14px">
+      <span id="elapsed-txt"></span>
+      <span id="cursor-pos">Ln 1, Col 1</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SHARE MODAL ════ -->
+<div class="overlay" id="share-modal">
+  <div class="modal">
+    <h3>📤 Share Code</h3>
+    <div id="share-form">
+      <label>Expiry period</label>
+      <select id="share-expiry">
+        <option value="86400">24 hours</option>
+        <option value="2592000">1 month</option>
+        <option value="15552000" selected>6 months</option>
+        <option value="0">Never</option>
+      </select>
+      <div class="modal-row">
+        <button class="btn-sec" onclick="closeShare()">Cancel</button>
+        <button class="btn btn-share" onclick="doShare()">Generate Link</button>
+      </div>
+    </div>
+    <div id="share-result" style="display:none">
+      <label>Shareable URL</label>
+      <div class="url-row">
+        <input type="text" id="share-url" readonly/>
+        <button onclick="copyUrl()">Copy</button>
+      </div>
+      <div class="copy-hint" id="copy-hint"></div>
+      <div class="modal-row" style="margin-top:12px">
+        <button class="btn-sec" onclick="closeShare()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SETTINGS MODAL ════ -->
+<div class="overlay" id="settings-modal">
+  <div class="modal">
+    <h3>⚙ Editor Settings</h3>
+    <label>Font Size</label>
+    <select id="cfg-size" onchange="applySettings()">
+      <option value="12">12 px</option>
+      <option value="13">13 px</option>
+      <option value="14" selected>14 px</option>
+      <option value="15">15 px</option>
+      <option value="16">16 px</option>
+      <option value="18">18 px</option>
+      <option value="20">20 px</option>
+    </select>
+    <label>Theme</label>
+    <select id="cfg-theme" onchange="applySettings()">
+      <option value="vs-dark" selected>Dark</option>
+      <option value="vs">Light</option>
+      <option value="hc-black">High Contrast</option>
+    </select>
+    <label>Tab Size</label>
+    <select id="cfg-tab" onchange="applySettings()">
+      <option value="2">2 spaces</option>
+      <option value="4" selected>4 spaces</option>
+    </select>
+    <div class="modal-row">
+      <button class="btn-sec" onclick="closeSettings()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ABOUT MODAL ════ -->
+<div class="overlay" id="about-modal">
+  <div class="modal">
+    <h3>ℹ Online Python IDE</h3>
+    <p style="color:var(--dim);font-size:13px;line-height:1.75;margin-bottom:12px">
+      A free, browser-based Python IDE. Write and run Python 3 code instantly — no install, no login required.
+      Code runs securely on the server with a 10-second time limit.
+    </p>
+    <p style="color:var(--dim);font-size:13px;line-height:1.75;margin-bottom:12px">
+      <strong style="color:var(--txt)">Keyboard shortcuts</strong><br>
+      <kbd>F8</kbd> / <kbd>Ctrl+Enter</kbd> — Run<br>
+      <kbd>Ctrl+H</kbd> — Share<br>
+      <kbd>Ctrl+S</kbd> — Save tab<br>
+      <kbd>Ctrl+N</kbd> — New tab
+    </p>
+    <p style="color:var(--dim);font-size:12px">
+      stdin input is passed to <code>input()</code> calls. Enter each line before running.
+    </p>
+    <div class="modal-row" style="margin-top:16px">
+      <button class="btn-sec" onclick="closeAbout()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Monaco Editor -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+<script>
+// ── CONFIG ──────────────────────────────────────────────────
+// In production (served by FastAPI), backend is at same origin.
+// In local dev (index.html opened directly), point to localhost:8000.
+const BACKEND = (() => {
+  const h = location.hostname;
+  if (h === 'localhost' || h === '127.0.0.1' || h === '') {
+    return 'http://127.0.0.1:8000';
+  }
+  return ''; // same origin — FastAPI serves both
+})();
+
+// ── STATE ────────────────────────────────────────────────────
+let editor = null;
+let running = false;
+
+let tabs = [{id:1, name:'main.py', content:
+`# Online Python IDE
+# Press ▶ Run (F8 or Ctrl+Enter) to execute
+
+name = input("What is your name? ")
+print(f"Hello, {name}! Welcome to Online Python IDE.")
+
+# Try more Python below:
+nums = [1, 2, 3, 4, 5]
+total = sum(nums)
+print(f"Sum of {nums} = {total}")
+`}];
+let activeTab = 1;
+let tabCounter = 2;
+
+// ── MONACO ───────────────────────────────────────────────────
+require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' } });
+require(['vs/editor/editor.main'], () => {
+  editor = monaco.editor.create(document.getElementById('monaco-wrap'), {
+    value: tabs[0].content,
+    language: 'python',
+    theme: 'vs-dark',
+    fontSize: 14,
+    fontFamily: "'JetBrains Mono','Fira Code','Consolas',monospace",
+    fontLigatures: true,
+    minimap: { enabled: window.innerWidth > 900 },
+    scrollBeyondLastLine: false,
+    automaticLayout: true,
+    tabSize: 4,
+    insertSpaces: true,
+    wordWrap: 'on',
+    padding: { top: 14, bottom: 14 },
+    smoothScrolling: true,
+    cursorSmoothCaretAnimation: 'on',
+    renderLineHighlight: 'all',
+    suggestOnTriggerCharacters: true,
+    quickSuggestions: true,
+    parameterHints: { enabled: true },
+    renderWhitespace: 'selection',
+    bracketPairColorization: { enabled: true },
+  });
+
+  // cursor position
+  editor.onDidChangeCursorPosition(e => {
+    document.getElementById('cursor-pos').textContent =
+      `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
+  });
+
+  // save to tab on change
+  editor.onDidChangeModelContent(() => {
+    const t = tabs.find(x => x.id === activeTab);
+    if (t) t.content = editor.getValue();
+  });
+
+  // shortcuts
+  editor.addCommand(monaco.KeyCode.F8, runCode);
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, runCode);
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyH, openShare);
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyN, addTab);
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+    const t = tabs.find(x => x.id === activeTab);
+    if (t) t.content = editor.getValue();
+    setStatus('Saved ✓', 'ok'); setTimeout(() => setStatus('Python 3 · Ready','ok'), 1500);
+  });
+
+  document.getElementById('editor-loader').style.display = 'none';
+  renderTabs();
+  loadSettings();
+  loadSharedCode();
+});
+
+// ── TABS ─────────────────────────────────────────────────────
+function renderTabs() {
+  const el = document.getElementById('file-tabs');
+  el.innerHTML = tabs.map(t => `
+    <div class="ftab${t.id===activeTab?' active':''}" onclick="switchTab(${t.id})" title="${t.name}">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="opacity:.55">
+        <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z"/>
+      </svg>
+      ${esc(t.name)}
+      ${tabs.length > 1 ? `<span class="ftab-x" onclick="closeTab(event,${t.id})">✕</span>` : ''}
+    </div>`).join('');
+}
+
+function switchTab(id) {
+  const cur = tabs.find(t => t.id === activeTab);
+  if (cur && editor) cur.content = editor.getValue();
+  activeTab = id;
+  const t = tabs.find(x => x.id === id);
+  if (t && editor) { editor.setValue(t.content); editor.focus(); }
+  renderTabs();
+}
+
+function addTab() {
+  const name = `file${tabCounter}.py`;
+  tabs.push({ id: tabCounter, name, content: `# ${name}\n` });
+  switchTab(tabCounter++);
+}
+
+function closeTab(e, id) {
+  e.stopPropagation();
+  if (tabs.length === 1) return;
+  tabs = tabs.filter(t => t.id !== id);
+  if (activeTab === id) switchTab(tabs[tabs.length - 1].id);
+  else renderTabs();
+}
+
+// ── RUN ──────────────────────────────────────────────────────
+async function runCode() {
+  if (running || !editor) return;
+  const code  = editor.getValue().trim();
+  const stdin = document.getElementById('stdin-inp').value;
+
+  if (!code) { appendLine('Nothing to run — write some Python first!', 'warn'); return; }
+
+  clearTerm();
+  setRunning(true);
+  switchPanel('term');
+
+  const t0 = Date.now();
+  try {
+    const res = await fetch(`${BACKEND}/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, stdin }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      appendLine(`Server error ${res.status}: ${JSON.stringify(data)}`, 'err');
+      setStatus('Server error', 'err');
+      return;
+    }
+
+    // stdout
+    if (data.output) data.output.split('\n').forEach(l => appendLine(l, 'line'));
+
+    // stderr / errors
+    if (data.error && data.error.trim()) {
+      if (data.output) appendLine('', 'line');
+      data.error.trim().split('\n').forEach(l => appendLine(l, 'err'));
+      setProblems(data.error);
+      setStatus('Execution finished with errors', 'err');
+    } else {
+      appendLine('', 'line');
+      const ms = Date.now() - t0;
+      appendLine(`Process finished with exit code 0  (${data.elapsed ?? (ms/1000).toFixed(2)}s)`, 'info');
+      setStatus('Python 3 · Ready', 'ok');
+      setProblems('');
+    }
+    document.getElementById('elapsed-txt').textContent =
+      `Elapsed: ${data.elapsed ?? ((Date.now()-t0)/1000).toFixed(2)}s`;
+
+  } catch (err) {
+    appendLine(`Network error: ${err.message}`, 'err');
+    appendLine(`Cannot reach backend at ${BACKEND || 'same origin'}/run`, 'info');
+    setStatus('Network error', 'err');
+  } finally {
+    setRunning(false);
+  }
+}
+
+function debugRun() {
+  appendLine('', 'line');
+  appendLine('Debug: running with verbose tracebacks…', 'warn');
+  runCode();
+}
+
+function clearTerm() {
+  document.getElementById('term-out').innerHTML = '';
+  document.getElementById('elapsed-txt').textContent = '';
+}
+
+function appendLine(text, type) {
+  const cls = {line:'o-line', err:'o-err', info:'o-info', ok:'o-ok', warn:'o-warn'}[type] || 'o-line';
+  const d = document.createElement('div');
+  d.className = cls;
+  d.textContent = text;
+  const out = document.getElementById('term-out');
+  out.appendChild(d);
+  out.parentElement.scrollTop = out.parentElement.scrollHeight;
+}
+
+function setRunning(on) {
+  running = on;
+  document.getElementById('run-btn').disabled = on;
+  const dot = document.getElementById('s-dot');
+  dot.className = 's-dot' + (on ? ' running' : '');
+  document.getElementById('s-txt').textContent = on ? 'Running…' : 'Python 3 · Ready';
+}
+
+function setStatus(msg, state) {
+  document.getElementById('s-txt').textContent = msg;
+  const dot = document.getElementById('s-dot');
+  dot.className = 's-dot' + (state==='err' ? ' err' : state==='running' ? ' running' : '');
+}
+
+function setProblems(errText) {
+  const out   = document.getElementById('prob-out');
+  const badge = document.getElementById('prob-badge');
+  if (!errText || !errText.trim()) {
+    out.innerHTML = '<span class="o-info">No problems detected.</span>';
+    badge.textContent = '0';
+    badge.style.background = 'var(--dim)';
+    return;
+  }
+  const lines = errText.trim().split('\n');
+  const count = lines.filter(l => /Error|error/.test(l)).length || 1;
+  out.innerHTML = lines.map(l =>
+    `<div class="${/Error/.test(l)?'o-err':'o-info'}">${esc(l)}</div>`).join('');
+  badge.textContent = count;
+  badge.style.background = 'var(--red)';
+}
+
+// ── PANEL SWITCH ─────────────────────────────────────────────
+function switchPanel(name) {
+  const isTerm = name === 'term';
+  document.getElementById('panel-term').style.display = isTerm ? 'block' : 'none';
+  document.getElementById('panel-prob').style.display = isTerm ? 'none'  : 'block';
+  document.getElementById('ptab-term').classList.toggle('active', isTerm);
+  document.getElementById('ptab-prob').classList.toggle('active', !isTerm);
+}
+
+// ── SHARE ────────────────────────────────────────────────────
+function openShare() {
+  document.getElementById('share-form').style.display   = 'block';
+  document.getElementById('share-result').style.display = 'none';
+  show('share-modal');
+}
+function closeShare() { hide('share-modal'); }
+
+async function doShare() {
+  const code   = editor ? editor.getValue() : '';
+  const expiry = parseInt(document.getElementById('share-expiry').value);
+  let url = '';
+  try {
+    const res = await fetch(`${BACKEND}/share`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, expiry }),
+    });
+    if (res.ok) {
+      const d = await res.json();
+      url = d.url;
+    }
+  } catch {}
+  if (!url) {
+    // Fallback: encode in fragment
+    url = location.origin + location.pathname + '#code=' + btoa(unescape(encodeURIComponent(code)));
+  }
+  document.getElementById('share-url').value = url;
+  document.getElementById('share-form').style.display   = 'none';
+  document.getElementById('share-result').style.display = 'block';
+}
+
+function copyUrl() {
+  const url = document.getElementById('share-url').value;
+  navigator.clipboard.writeText(url).then(() => {
+    const h = document.getElementById('copy-hint');
+    h.textContent = '✓ Copied to clipboard!';
+    setTimeout(() => h.textContent = '', 2500);
+  });
+}
+
+// ── SETTINGS ─────────────────────────────────────────────────
+function openSettings() { show('settings-modal'); }
+function closeSettings() { hide('settings-modal'); }
+
+function applySettings() {
+  if (!editor) return;
+  const sz  = parseInt(document.getElementById('cfg-size').value);
+  const th  = document.getElementById('cfg-theme').value;
+  const tab = parseInt(document.getElementById('cfg-tab').value);
+  editor.updateOptions({ fontSize: sz, tabSize: tab });
+  monaco.editor.setTheme(th);
+  try { localStorage.setItem('ide-cfg', JSON.stringify({sz,th,tab})); } catch {}
+}
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('ide-cfg') || '{}');
+    if (s.sz)  document.getElementById('cfg-size').value  = s.sz;
+    if (s.th)  document.getElementById('cfg-theme').value = s.th;
+    if (s.tab) document.getElementById('cfg-tab').value   = s.tab;
+    if (editor) applySettings();
+  } catch {}
+}
+
+// ── ABOUT ────────────────────────────────────────────────────
+function showAbout() { show('about-modal'); }
+function closeAbout() { hide('about-modal'); }
+
+// ── SHARED CODE LOADER ────────────────────────────────────────
+function loadSharedCode() {
+  try {
+    const m = location.hash.match(/[#&]code=([^&]+)/);
+    if (!m) return;
+    const code = decodeURIComponent(escape(atob(m[1])));
+    tabs[0].content = code;
+    if (editor) editor.setValue(code);
+  } catch {}
+}
+
+// ── RESIZE HANDLE ─────────────────────────────────────────────
+(function() {
+  const bar  = document.getElementById('resizer');
+  const pane = document.getElementById('term-pane');
+  let drag=false, y0, h0;
+  bar.addEventListener('mousedown', e => {
+    drag=true; y0=e.clientY; h0=pane.offsetHeight;
+    document.body.style.cssText += 'cursor:ns-resize;user-select:none';
+  });
+  document.addEventListener('mousemove', e => {
+    if (!drag) return;
+    const h = Math.max(80, Math.min(window.innerHeight*.6, h0+(y0-e.clientY)));
+    pane.style.height = h+'px';
+  });
+  document.addEventListener('mouseup', () => {
+    if (drag) { drag=false; document.body.style.cursor=''; document.body.style.userSelect=''; }
+  });
+  // Touch support
+  bar.addEventListener('touchstart', e => {
+    drag=true; y0=e.touches[0].clientY; h0=pane.offsetHeight;
+  }, {passive:true});
+  document.addEventListener('touchmove', e => {
+    if (!drag) return;
+    const h = Math.max(80, Math.min(window.innerHeight*.6, h0+(y0-e.touches[0].clientY)));
+    pane.style.height = h+'px';
+  }, {passive:true});
+  document.addEventListener('touchend', () => { drag=false; });
+})();
+
+// ── HELPERS ───────────────────────────────────────────────────
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function show(id) { document.getElementById(id).classList.add('open'); }
+function hide(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close modals on backdrop click
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target===el) el.classList.remove('open'); });
+});
+
+// Global keyboard shortcuts (outside editor focus)
+document.addEventListener('keydown', e => {
+  if (e.key==='F8') { e.preventDefault(); runCode(); }
+});
+</script>
+</body>
+</html>
